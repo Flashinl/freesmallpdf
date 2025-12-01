@@ -4,8 +4,14 @@ import { useEffect } from "react";
 import { useThemeStore } from "@/lib/store";
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const { theme } = useThemeStore();
+  const { theme, initializeTheme } = useThemeStore();
 
+  // Initialize theme from localStorage on client side only
+  useEffect(() => {
+    initializeTheme();
+  }, [initializeTheme]);
+
+  // Apply theme class
   useEffect(() => {
     const root = window.document.documentElement;
     root.classList.remove("light", "dark");
@@ -23,4 +29,5 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
 
   return <>{children}</>;
 }
+
 

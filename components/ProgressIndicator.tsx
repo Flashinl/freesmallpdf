@@ -14,22 +14,23 @@ export function ProgressIndicator({
   className,
 }: ProgressIndicatorProps) {
   return (
-    <div className={cn("w-full", className)}>
-      <div className="flex items-center justify-between mb-2">
-        <span className="text-sm font-medium text-gray-900 dark:text-gray-100">
-          {status}
-        </span>
-        <span className="text-sm text-gray-500 dark:text-gray-400">
-          {Math.round(progress)}%
-        </span>
-      </div>
-      <div className="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2.5 overflow-hidden">
-        <div
-          className="bg-blue-600 dark:bg-blue-500 h-2.5 rounded-full transition-all duration-300 ease-out"
-          style={{ width: `${progress}%` }}
-        />
+    <div className={cn("w-full max-w-4xl mx-auto", className)}>
+      <div className="p-8 bg-white rounded-xl border border-gray-200 shadow-sm">
+        <div className="flex items-center justify-between mb-4">
+          <span className="text-lg font-semibold text-gray-800">
+            {status}
+          </span>
+          <span className="text-lg font-semibold text-primary">
+            {Math.round(progress)}%
+          </span>
+        </div>
+        <div className="w-full bg-gray-100 rounded-full h-3 overflow-hidden">
+          <div
+            className="bg-primary h-3 rounded-full transition-all duration-300 ease-out"
+            style={{ width: `${progress}%` }}
+          />
+        </div>
       </div>
     </div>
   );
 }
-

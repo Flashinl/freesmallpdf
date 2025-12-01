@@ -1,11 +1,12 @@
 {
-  "/_global-error/page": "app/_global-error/page.js",
-  "/_not-found/page": "app/_not-found/page.js",
-  "/compress/page": "app/compress/page.js",
-  "/convert/image-to-pdf/page": "app/convert/image-to-pdf/page.js",
-  "/favicon.ico/route": "app/favicon.ico/route.js",
-  "/merge/page": "app/merge/page.js",
   "/page": "app/page.js",
-  "/rotate/page": "app/rotate/page.js",
-  "/split/page": "app/split/page.js"
+  "/edit/page": "app/edit/page.js",
+  "/delete-pages/page": "app/delete-pages/page.js",
+  "/merge/page": "app/merge/page.js",
+  "/page-numbers/page": "app/page-numbers/page.js",
+  "/favicon.ico/route": "app/favicon.ico/route.js",
+  "/ocr/page": "app/ocr/page.js",
+  "/redact/page": "app/redact/page.js",
+  "/protect/page": "app/protect/page.js",
+  "/flatten/page": "app/flatten/page.js"
 }

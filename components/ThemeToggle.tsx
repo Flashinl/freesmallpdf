@@ -25,11 +25,10 @@ export function ThemeToggle() {
   return (
     <button
       onClick={toggleTheme}
-      className="p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
+      className="p-2 rounded-lg hover:bg-gray-100 transition-colors text-gray-600"
       aria-label="Toggle theme"
     >
       {getIcon()}
     </button>
   );
 }
-
