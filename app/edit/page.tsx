@@ -735,7 +735,7 @@ export default function EditPage() {
               
               {/* OCR Progress */}
               {isExtractingText && (
-                <div className="p-4 bg-white rounded-xl border border-gray-200 shadow-sm">
+                <div className="p-4 bg-surface-light rounded-xl border border-primary/10 shadow-sm">
                   <ProgressIndicator progress={ocrProgress} status={ocrStatus} />
                 </div>
               )}
@@ -809,7 +809,7 @@ export default function EditPage() {
             <div className="space-y-6">
               {/* Page Reorder Section */}
               {totalPages > 1 && (
-                <div className="p-6 bg-white rounded-xl border border-gray-200 shadow-sm">
+                <div className="p-6 bg-surface-light rounded-xl border border-primary/10 shadow-sm">
                   <div className="flex items-center justify-between mb-4">
                     <h3 className="text-lg font-bold text-gray-800">
                       Reorder Pages
@@ -947,7 +947,7 @@ export default function EditPage() {
 
               {/* Text Editor */}
               {editMode === "text" && (
-                <div className="p-6 bg-white rounded-xl border border-gray-200 shadow-sm">
+                <div className="p-6 bg-surface-light rounded-xl border border-primary/10 shadow-sm">
                   <h3 className="text-lg font-bold text-gray-800 mb-4">
                     Add Text
                   </h3>
@@ -1016,7 +1016,7 @@ export default function EditPage() {
 
               {/* Image Editor */}
               {editMode === "image" && (
-                <div className="p-6 bg-white rounded-xl border border-gray-200 shadow-sm">
+                <div className="p-6 bg-surface-light rounded-xl border border-primary/10 shadow-sm">
                   <h3 className="text-lg font-bold text-gray-800 mb-4">
                     Add Image
                   </h3>
@@ -1105,7 +1105,7 @@ export default function EditPage() {
 
               {/* Shape Editor */}
               {editMode === "shape" && (
-                <div className="p-6 bg-white rounded-xl border border-gray-200 shadow-sm">
+                <div className="p-6 bg-surface-light rounded-xl border border-primary/10 shadow-sm">
                   <h3 className="text-lg font-bold text-gray-800 mb-4">
                     Add Shape
                   </h3>

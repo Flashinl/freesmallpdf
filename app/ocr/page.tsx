@@ -127,7 +127,7 @@ export default function OCRPage() {
 
             {file && (
               <div className="space-y-6">
-                <div className="p-6 bg-white rounded-xl border border-gray-200 shadow-sm">
+                <div className="p-6 bg-surface-light rounded-xl border border-primary/10 shadow-sm">
                   <h3 className="text-lg font-semibold text-gray-800 mb-4">
                     OCR Mode
                   </h3>

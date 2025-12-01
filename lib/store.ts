@@ -7,10 +7,10 @@ interface ThemeStore {
   initializeTheme: () => void;
 }
 
-// Initialize with "system" to avoid hydration mismatch
+// Initialize with "light" to avoid hydration mismatch
 // Theme will be loaded from localStorage in useEffect
 export const useThemeStore = create<ThemeStore>((set) => ({
-  theme: "system",
+  theme: "light",
   initialized: false,
   initializeTheme: () => {
     if (typeof window !== "undefined" && !useThemeStore.getState().initialized) {
@@ -18,7 +18,7 @@ export const useThemeStore = create<ThemeStore>((set) => ({
       if (stored) {
         set({ theme: stored, initialized: true });
       } else {
-        set({ initialized: true });
+        set({ theme: "light", initialized: true });
       }
     }
   },
