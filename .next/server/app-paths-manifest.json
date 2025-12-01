@@ -1,12 +1,6 @@
 {
   "/page": "app/page.js",
-  "/edit/page": "app/edit/page.js",
-  "/delete-pages/page": "app/delete-pages/page.js",
-  "/merge/page": "app/merge/page.js",
   "/page-numbers/page": "app/page-numbers/page.js",
-  "/favicon.ico/route": "app/favicon.ico/route.js",
-  "/ocr/page": "app/ocr/page.js",
-  "/redact/page": "app/redact/page.js",
-  "/protect/page": "app/protect/page.js",
-  "/flatten/page": "app/flatten/page.js"
+  "/edit/page": "app/edit/page.js",
+  "/redact/page": "app/redact/page.js"
 }

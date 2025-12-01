@@ -16,6 +16,10 @@ export default function EditPage() {
   const [file, setFile] = useState<File | null>(null);
   const [pdfBlob, setPdfBlob] = useState<Blob | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(0);
+  const [pageOrder, setPageOrder] = useState<number[]>([]); // Track page order (1-indexed)
+  const [showReorder, setShowReorder] = useState(false);
+  const [draggedPage, setDraggedPage] = useState<number | null>(null);
   const [editMode, setEditMode] = useState<"text" | "image" | "shape" | null>(null);
   
   // Text state
@@ -69,6 +73,23 @@ export default function EditPage() {
       setEditedText("");
       setOcrError("");
       setHasAttemptedOCR(false);
+      setShowReorder(false);
+      
+      // Get total pages and initialize page order
+      try {
+        const { getPdfJs } = await import("@/lib/ocr-utils");
+        const pdfjsLib = await getPdfJs();
+        if (pdfjsLib) {
+          const arrayBuffer = await selectedFile.arrayBuffer();
+          const loadingTask = pdfjsLib.getDocument({ data: arrayBuffer });
+          const pdf = await loadingTask.promise;
+          const pages = pdf.numPages;
+          setTotalPages(pages);
+          setPageOrder(Array.from({ length: pages }, (_, i) => i + 1)); // Initialize with original order
+        }
+      } catch (error) {
+        console.error("Error getting page count:", error);
+      }
     }
   };
 
@@ -540,8 +561,68 @@ export default function EditPage() {
     }
   };
 
-  const handleDownload = () => {
+  const handleReorderPages = async () => {
+    if (!file || pageOrder.length === 0) return;
+
+    try {
+      const arrayBuffer = await file.arrayBuffer();
+      const pdfDoc = await PDFDocument.load(arrayBuffer);
+      const pages = pdfDoc.getPages();
+      
+      // Create new PDF with reordered pages
+      const newPdfDoc = await PDFDocument.create();
+      
+      // Copy pages in the new order
+      for (const pageIndex of pageOrder) {
+        const [copiedPage] = await newPdfDoc.copyPages(pdfDoc, [pageIndex - 1]);
+        newPdfDoc.addPage(copiedPage);
+      }
+      
+      const pdfBytes = await newPdfDoc.save();
+      const newBlob = new Blob([pdfBytes], { type: "application/pdf" });
+      setPdfBlob(newBlob);
+      setFile(new File([pdfBytes], file.name, { type: "application/pdf" }));
+      setShowReorder(false);
+      
+      // Reset page order to reflect new order
+      setPageOrder(Array.from({ length: pageOrder.length }, (_, i) => i + 1));
+      setCurrentPage(1);
+    } catch (error) {
+      console.error("Error reordering pages:", error);
+      alert("Failed to reorder pages: " + (error instanceof Error ? error.message : String(error)));
+    }
+  };
+
+  const handleDragStart = (pageIndex: number) => {
+    setDraggedPage(pageIndex);
+  };
+
+  const handleDragOver = (e: React.DragEvent, targetIndex: number) => {
+    e.preventDefault();
+    if (draggedPage === null || draggedPage === targetIndex) return;
+    
+    const newOrder = [...pageOrder];
+    const draggedItem = newOrder[draggedPage];
+    newOrder.splice(draggedPage, 1);
+    newOrder.splice(targetIndex, 0, draggedItem);
+    setPageOrder(newOrder);
+    setDraggedPage(targetIndex);
+  };
+
+  const handleDragEnd = () => {
+    setDraggedPage(null);
+  };
+
+  const handleDownload = async () => {
     if (!pdfBlob) return;
+    
+    // If pages were reordered, apply the reordering before download
+    if (pageOrder.length > 0 && pageOrder.some((page, index) => page !== index + 1)) {
+      await handleReorderPages();
+      // Wait a bit for state to update
+      await new Promise(resolve => setTimeout(resolve, 100));
+    }
+    
     const url = URL.createObjectURL(pdfBlob);
     const a = document.createElement("a");
     a.href = url;
@@ -767,6 +848,73 @@ export default function EditPage() {
                       </button>
                     </div>
                   </div>
+                </div>
+              )}
+
+              {/* Page Reorder Section */}
+              {totalPages > 1 && (
+                <div className="p-6 bg-white rounded-xl border border-gray-200 shadow-sm">
+                  <div className="flex items-center justify-between mb-4">
+                    <h3 className="text-lg font-bold text-gray-800">
+                      Reorder Pages
+                    </h3>
+                    <button
+                      onClick={() => setShowReorder(!showReorder)}
+                      className="px-4 py-2 bg-primary hover:bg-primary-dark text-white text-sm font-semibold rounded-xl transition-colors"
+                    >
+                      {showReorder ? "Hide" : "Reorder"}
+                    </button>
+                  </div>
+                  
+                  {showReorder && (
+                    <div className="space-y-4">
+                      <p className="text-sm text-gray-600">
+                        Drag and drop pages to reorder them. Click "Apply Reorder" to save changes.
+                      </p>
+                      <div className="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-8 gap-3 max-h-96 overflow-y-auto p-2 border border-gray-200 rounded-xl bg-gray-50">
+                        {pageOrder.map((pageNum, index) => (
+                          <div
+                            key={`${pageNum}-${index}`}
+                            draggable
+                            onDragStart={() => handleDragStart(index)}
+                            onDragOver={(e) => handleDragOver(e, index)}
+                            onDragEnd={handleDragEnd}
+                            onClick={() => setCurrentPage(pageNum)}
+                            className={`p-2 border-2 rounded-xl cursor-move transition-all bg-white ${
+                              currentPage === pageNum
+                                ? "border-primary bg-primary-lighter shadow-md"
+                                : draggedPage === index
+                                ? "border-primary-dark bg-primary-lighter opacity-50"
+                                : "border-gray-200 hover:border-primary hover:shadow-sm"
+                            }`}
+                          >
+                            <div className="text-center">
+                              <div className="w-full h-20 bg-gray-100 rounded-lg mb-1 flex items-center justify-center text-xs text-gray-600 font-semibold">
+                                {pageNum}
+                              </div>
+                              <span className="text-xs font-medium text-gray-700">Position {index + 1}</span>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                      <div className="flex gap-2">
+                        <button
+                          onClick={() => {
+                            setPageOrder(Array.from({ length: totalPages }, (_, i) => i + 1));
+                          }}
+                          className="flex-1 px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 font-semibold rounded-xl transition-colors"
+                        >
+                          Reset
+                        </button>
+                        <button
+                          onClick={handleReorderPages}
+                          className="flex-1 px-4 py-2 bg-primary hover:bg-primary-dark text-white font-semibold rounded-xl transition-colors"
+                        >
+                          Apply Reorder
+                        </button>
+                      </div>
+                    </div>
+                  )}
                 </div>
               )}
 

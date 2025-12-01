@@ -155,14 +155,6 @@ export const tools: Tool[] = [
     category: "organize",
   },
   {
-    id: "reorder",
-    name: "Reorder Pages",
-    description: "Drag-and-drop reorganization",
-    icon: "📋",
-    href: "/reorder",
-    category: "organize",
-  },
-  {
     id: "crop",
     name: "Crop PDF",
     description: "Trim margins and resize",
@@ -226,14 +218,6 @@ export const tools: Tool[] = [
     description: "Make uneditable, merge layers",
     icon: "📌",
     href: "/flatten",
-    category: "security",
-  },
-  {
-    id: "ocr",
-    name: "OCR PDF",
-    description: "Make scanned docs searchable",
-    icon: "👁️",
-    href: "/ocr",
     category: "security",
   },
 ];
