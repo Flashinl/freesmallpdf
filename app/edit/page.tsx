@@ -20,6 +20,7 @@ export default function EditPage() {
   const [pageOrder, setPageOrder] = useState<number[]>([]); // Track page order (1-indexed)
   const [showReorder, setShowReorder] = useState(false);
   const [draggedPage, setDraggedPage] = useState<number | null>(null);
+  const [pageThumbnails, setPageThumbnails] = useState<Map<number, string>>(new Map()); // Store page thumbnails
   const [editMode, setEditMode] = useState<"text" | "image" | "shape" | null>(null);
   
   // Text state
@@ -75,7 +76,7 @@ export default function EditPage() {
       setHasAttemptedOCR(false);
       setShowReorder(false);
       
-      // Get total pages and initialize page order
+      // Get total pages, initialize page order, and generate thumbnails
       try {
         const { getPdfJs } = await import("@/lib/ocr-utils");
         const pdfjsLib = await getPdfJs();
@@ -86,6 +87,40 @@ export default function EditPage() {
           const pages = pdf.numPages;
           setTotalPages(pages);
           setPageOrder(Array.from({ length: pages }, (_, i) => i + 1)); // Initialize with original order
+          
+          // Generate thumbnails for all pages
+          const thumbnails = new Map<number, string>();
+          for (let i = 1; i <= pages; i++) {
+            try {
+              const page = await pdf.getPage(i);
+              const viewport = page.getViewport({ scale: 0.3 }); // Small scale for thumbnails
+              
+              const canvas = document.createElement("canvas");
+              const context = canvas.getContext("2d");
+              if (!context) continue;
+              
+              canvas.width = viewport.width;
+              canvas.height = viewport.height;
+              
+              // Fill white background
+              context.fillStyle = "white";
+              context.fillRect(0, 0, canvas.width, canvas.height);
+              
+              const renderContext = {
+                canvasContext: context,
+                viewport: viewport,
+              };
+              
+              await page.render(renderContext).promise;
+              
+              // Convert to data URL
+              const thumbnail = canvas.toDataURL("image/png");
+              thumbnails.set(i, thumbnail);
+            } catch (error) {
+              console.error(`Error generating thumbnail for page ${i}:`, error);
+            }
+          }
+          setPageThumbnails(thumbnails);
         }
       } catch (error) {
         console.error("Error getting page count:", error);
@@ -772,85 +807,6 @@ export default function EditPage() {
 
             {/* Edit Controls Panel - Takes 1 column */}
             <div className="space-y-6">
-              {/* Editable Text Panel - Always visible when file is loaded */}
-              {file && (
-                <div className="p-6 bg-white rounded-xl border border-gray-200 shadow-sm">
-                  <div className="flex items-center justify-between mb-4">
-                    <h3 className="text-lg font-bold text-gray-800">
-                      {extractedText ? "Edit PDF Text (OCR)" : "PDF Text Editor"}
-                    </h3>
-                    {!isExtractingText && !extractedText && (
-                      <button
-                        onClick={handleAutoExtractText}
-                        className="px-3 py-1 bg-primary hover:bg-primary-dark text-white text-xs font-semibold rounded-lg transition-colors"
-                      >
-                        Run OCR
-                      </button>
-                    )}
-                    {extractedText && (
-                      <button
-                        onClick={() => {
-                          setExtractedText("");
-                          setEditedText("");
-                          setHasAttemptedOCR(false);
-                        }}
-                        className="p-1 hover:bg-gray-100 rounded transition-colors"
-                        aria-label="Clear text"
-                      >
-                        <X className="h-4 w-4 text-gray-600" />
-                      </button>
-                    )}
-                  </div>
-                  
-                  {/* OCR Error Message */}
-                  {ocrError && !isExtractingText && (
-                    <div className="mb-4 p-3 bg-yellow-50 border border-yellow-200 rounded-lg">
-                      <p className="text-sm text-yellow-800">{ocrError}</p>
-                    </div>
-                  )}
-
-                  {/* Text Editor - Always visible, like notepad */}
-                  <textarea
-                    value={editedText}
-                    onChange={(e) => setEditedText(e.target.value)}
-                    className="w-full px-4 py-3 border-2 border-gray-200 rounded-xl bg-white text-gray-800 focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary font-mono text-sm min-h-[300px] max-h-[500px] overflow-y-auto resize-y"
-                    placeholder={isExtractingText ? "Extracting text from PDF..." : extractedText ? "Edit the extracted text here..." : "Click 'Run OCR' to extract text from your PDF, or type text manually to add to the PDF."}
-                    disabled={isExtractingText}
-                  />
-                  
-                  <div className="flex items-center justify-between mt-4">
-                    <div className="flex items-center gap-4">
-                      <p className="text-xs text-gray-500">
-                        {editedText.length} characters
-                        {extractedText && editedText !== extractedText && (
-                          <span className="ml-2 text-primary font-semibold">(modified)</span>
-                        )}
-                      </p>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      {extractedText && (
-                        <button
-                          onClick={() => {
-                            setEditedText(extractedText);
-                          }}
-                          disabled={editedText === extractedText}
-                          className="px-3 py-1 text-sm text-gray-600 hover:text-gray-800 hover:bg-gray-100 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                        >
-                          Reset
-                        </button>
-                      )}
-                      <button
-                        onClick={handleApplyEditedText}
-                        disabled={!editedText || editedText === extractedText || isExtractingText}
-                        className="px-4 py-2 bg-primary hover:bg-primary-dark text-white font-semibold rounded-xl transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-sm"
-                      >
-                        Apply to PDF
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              )}
-
               {/* Page Reorder Section */}
               {totalPages > 1 && (
                 <div className="p-6 bg-white rounded-xl border border-gray-200 shadow-sm">
@@ -872,30 +828,42 @@ export default function EditPage() {
                         Drag and drop pages to reorder them. Click "Apply Reorder" to save changes.
                       </p>
                       <div className="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-8 gap-3 max-h-96 overflow-y-auto p-2 border border-gray-200 rounded-xl bg-gray-50">
-                        {pageOrder.map((pageNum, index) => (
-                          <div
-                            key={`${pageNum}-${index}`}
-                            draggable
-                            onDragStart={() => handleDragStart(index)}
-                            onDragOver={(e) => handleDragOver(e, index)}
-                            onDragEnd={handleDragEnd}
-                            onClick={() => setCurrentPage(pageNum)}
-                            className={`p-2 border-2 rounded-xl cursor-move transition-all bg-white ${
-                              currentPage === pageNum
-                                ? "border-primary bg-primary-lighter shadow-md"
-                                : draggedPage === index
-                                ? "border-primary-dark bg-primary-lighter opacity-50"
-                                : "border-gray-200 hover:border-primary hover:shadow-sm"
-                            }`}
-                          >
-                            <div className="text-center">
-                              <div className="w-full h-20 bg-gray-100 rounded-lg mb-1 flex items-center justify-center text-xs text-gray-600 font-semibold">
-                                {pageNum}
+                        {pageOrder.map((pageNum, index) => {
+                          const thumbnail = pageThumbnails.get(pageNum);
+                          return (
+                            <div
+                              key={`${pageNum}-${index}`}
+                              draggable
+                              onDragStart={() => handleDragStart(index)}
+                              onDragOver={(e) => handleDragOver(e, index)}
+                              onDragEnd={handleDragEnd}
+                              onClick={() => setCurrentPage(pageNum)}
+                              className={`p-2 border-2 rounded-xl cursor-move transition-all bg-white ${
+                                currentPage === pageNum
+                                  ? "border-primary bg-primary-lighter shadow-md"
+                                  : draggedPage === index
+                                  ? "border-primary-dark bg-primary-lighter opacity-50"
+                                  : "border-gray-200 hover:border-primary hover:shadow-sm"
+                              }`}
+                            >
+                              <div className="text-center">
+                                {thumbnail ? (
+                                  <img
+                                    src={thumbnail}
+                                    alt={`Page ${pageNum}`}
+                                    className="w-full h-20 object-contain rounded-lg mb-1 border border-gray-200 bg-white"
+                                  />
+                                ) : (
+                                  <div className="w-full h-20 bg-gray-100 rounded-lg mb-1 flex items-center justify-center text-xs text-gray-600 font-semibold">
+                                    {pageNum}
+                                  </div>
+                                )}
+                                <span className="text-xs font-medium text-gray-700">Page {pageNum}</span>
+                                <div className="text-xs text-gray-500 mt-0.5">Pos {index + 1}</div>
                               </div>
-                              <span className="text-xs font-medium text-gray-700">Position {index + 1}</span>
                             </div>
-                          </div>
-                        ))}
+                          );
+                        })}
                       </div>
                       <div className="flex gap-2">
                         <button

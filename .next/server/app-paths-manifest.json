@@ -1,6 +1,6 @@
 {
   "/page": "app/page.js",
-  "/page-numbers/page": "app/page-numbers/page.js",
   "/edit/page": "app/edit/page.js",
+  "/page-numbers/page": "app/page-numbers/page.js",
   "/redact/page": "app/redact/page.js"
 }
